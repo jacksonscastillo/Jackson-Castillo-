@@ -1,4 +1,5 @@
-export const COLORS = {
+(() => {
+const COLORS = {
   NAVY: '#0a1628',
   NAVY_MID: '#132240',
   NAVY_LIGHT: '#1a2d50',
@@ -10,3 +11,6 @@ export const COLORS = {
   GREEN: '#3ecf8e',
   RED: '#ef4444',
 };
+
+window.NMIS = Object.assign(window.NMIS || {}, { COLORS });
+})();

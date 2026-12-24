@@ -1,4 +1,5 @@
-export const FUNDS = {
+(() => {
+const FUNDS = {
   taxable: {
     conservative: [
       {
@@ -391,3 +392,6 @@ export const FUNDS = {
     ],
   },
 };
+
+window.NMIS = Object.assign(window.NMIS || {}, { FUNDS });
+})();
