@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One Bad Year</title>
+<style>
+{{FONTS}}
+{{CSS}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+  <div id="words" aria-live="polite"><h1 id="title"></h1><p id="sub"></p></div>
+  <div id="year"><span id="yearNum"></span><svg viewBox="0 0 20 20" role="img" aria-label="Down year"><path d="M10 2v15M3.5 10.5L10 17l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
+  <div class="tag" id="tagA"><div><div class="name">Sells investments</div><div class="val" id="valA"></div><div class="why" id="noteA"></div></div></div>
+  <div class="tag" id="tagB"><div><div class="name">Owns a whole life policy</div><div class="val" id="valB"></div><div class="why" id="noteB"></div></div></div>
+  <div class="tag" id="tagCv"><div>policy cash value<b id="cvVal"></b></div></div>
+  <div class="tag end" id="first"><div>1926</div></div>
+  <div class="tag end" id="last"><div>1996</div></div>
+  <div id="key"><span><i></i>Sold to pay himself</span><span><i class="r"></i>Sold after a bad year</span><span><i class="b"></i>Paid by the policy</span></div>
+  <div id="unit"></div>
+  <p id="caption" aria-live="polite"></p>
+  <p id="balance"></p>
+
+  <div id="panel">
+    <div><label for="inSavings">Savings on the day you retire</label><input id="inSavings" type="text" inputmode="numeric" autocomplete="off"><p>Type any amount.</p></div>
+    <div><label for="inPay">The paycheck you pay yourself</label><output id="outPay" for="inPay"></output><div class="rail"><input id="inPay" type="range" min="30" max="70" step="1"></div><p id="helpPay"></p></div>
+    <div><label for="inYear">The year you retire</label><output id="outYear" for="inYear"></output><div class="rail years"><div id="ticks" aria-hidden="true"></div><input id="inYear" type="range" min="1926" max="2008" step="1"></div><p id="helpYear"></p></div>
+    <button type="button" class="primary" id="runMine">Run it</button>
+  </div>
+
+  <div id="contact">
+    <a class="primary" href="mailto:jackson.castillo@nm.com?subject=20%20minutes%20on%20One%20Bad%20Year">Put 20 minutes on the calendar</a>
+    <span><a href="sms:+18185880804?&amp;body=Hi%20Jackson%2C%20I%20just%20ran%20One%20Bad%20Year%20with%20my%20numbers.">(818) 588 0804</a>
+    <a href="mailto:jackson.castillo@nm.com">jackson.castillo@nm.com</a></span>
+  </div>
+</main>
+
+<aside class="notes" id="notes" aria-label="Advisor notes" hidden><span><b>Say</b><span id="noteSay"></span></span><span id="noteAskBox"><b>Ask</b><span id="noteAsk"></span></span></aside>
+<footer>
+  <p>Historical illustration using actual S&amp;P 500 total returns 1926 to 2025. Not a projection. <a href="#how" id="howLink">See how this was built.</a></p>
+  <span class="who">Jackson Castillo, Northwestern Mutual</span>
+  <span style="white-space:nowrap"><button type="button" id="prev" aria-label="Back"><svg viewBox="0 0 20 20"><path d="M13 3l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button type="button" id="next" aria-label="Next"><svg viewBox="0 0 20 20"><path d="M7 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></span>
+</footer>
+<div id="bar"></div>
+<dialog id="how"><div>
+  <h1>How this was built</h1>
+{{DISCLOSURE}}
+  <button type="button" class="primary" id="howClose">Back</button>
+</div></dialog>
+
+<script>{{THREE}}</script>
+<script>
+{{ENGINE}}
+{{COPY}}
+{{STAGE}}
+{{SHOW}}
+</script>
+</body>
+</html>

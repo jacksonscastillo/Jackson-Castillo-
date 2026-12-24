@@ -1,4 +1,4 @@
-// Builds the three One Bad Year files from src/. No dependencies: node one-bad-year/build.mjs
+// Builds the presentation and the advisor sheet from src/. No dependencies: node one-bad-year/build.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 
 const src = f => readFileSync(new URL(`src/${f}`, import.meta.url), "utf8");
@@ -12,15 +12,11 @@ const fill = (html, parts) => html.replace(/\{\{(\w+)\}\}/g, (_, k) => {
   if (!(k in parts)) throw new Error(`Missing part ${k}`);
   return parts[k];
 });
-const page = (build, extra) => fill(src("page.html"), {
-  ...shared, BUILD: build, CSS: src("base.css") + src(`${build}.css`), APP: src("app.js").trim(),
-  CONTACT: src(`contact-${build}.html`).trim(), DISCLOSURE: src("disclosure.html").trimEnd(), NOTESBAR: "", ...extra,
-});
-const NOTESBAR = `<aside class="notes" id="notes" aria-label="Advisor notes" hidden><span><b>Say</b><span id="noteSay"></span></span><span><b>Ask</b><span id="noteAsk"></span></span></aside>`;
-
 const out = {
-  "one_bad_year_desktop.html": page("desktop", { NOTESBAR }),
-  "one_bad_year.html": page("phone"),
+  "one_bad_year.html": fill(src("show.html"), {
+    ...shared, CSS: src("show.css"), DISCLOSURE: src("disclosure.html").trimEnd(),
+    THREE: src("vendor/three.min.js").trim(), STAGE: src("stage.js").trim(), SHOW: src("show.js").trim(),
+  }),
   "one_bad_year_advisor_sheet.html": fill(src("sheet.html"), shared),
 };
 for (const [name, html] of Object.entries(out)) {

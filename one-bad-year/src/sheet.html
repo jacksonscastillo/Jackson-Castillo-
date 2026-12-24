@@ -7,25 +7,25 @@
 <style>
 {{FONTS}}
 :root{--ink:#111214;--gray:#6B7280;--line:#E5E7EB;--blue:#5C79A6;--tint:#DCE1F2;--serif:"Source Serif 4",Georgia,serif;--sans:"Source Sans 3",system-ui,sans-serif}
-@page{size:letter;margin:.45in}
+@page{size:letter;margin:.36in .45in}
 *{box-sizing:border-box;margin:0}
-body{color:var(--ink);background:#fff;font:400 13.4px/1.32 var(--sans);font-variant-numeric:tabular-nums lining-nums;width:7.6in;margin:0 auto;padding:.3in 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{color:var(--ink);background:#fff;font:400 13px/1.22 var(--sans);font-variant-numeric:tabular-nums lining-nums;width:7.6in;margin:0 auto;padding:.3in 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{body{padding:0}}
 h1,h2{font-family:var(--serif)}
 h1{font-size:25px;font-weight:600;line-height:1.1}
-h2{font-size:15.5px;font-weight:600;margin:10px 0 3px}
+h2{font-size:15.5px;font-weight:600;margin:7px 0 2px}
 .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #7A96C1;padding-bottom:6px}
 .top span{font-variant-caps:small-caps;font-weight:600;color:var(--blue);font-size:15px}
 .status{color:var(--blue);font-weight:600;margin-top:6px}
-.glance{background:var(--tint);padding:9px 14px;margin-top:8px}
+.glance{background:var(--tint);padding:7px 14px;margin-top:6px}
 .glance h2{margin-top:0}
 ol{padding-left:18px}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;vertical-align:top;padding:3px 10px 3px 0;border-top:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:1px 10px 1px 0;border-top:1px solid var(--line)}
 th{font-weight:600;white-space:nowrap}
-.push p{border-top:1px solid var(--line);padding:3px 0}
+.push p{border-top:1px solid var(--line);padding:2px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
-.fine{color:var(--gray);font-size:13px;border-top:1px solid var(--line);margin-top:9px;padding-top:5px}
+.fine{color:var(--gray);font-size:13px;border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
 </style>
 </head>
 <body>
@@ -35,11 +35,11 @@ th{font-weight:600;white-space:nowrap}
 <div class="glance">
   <h2>At a glance: how to run it</h2>
   <ol>
-    <li>Open the desktop file. Press F for full screen. Press A to show or hide your notes.</li>
-    <li>Type the client's savings, paycheck and year. Then press Enter.</li>
-    <li>Press R to run the picture. Press R again to pause it. Stay quiet while it plays.</li>
-    <li>Read the two endings. Then read the balance line out loud, word for word.</li>
-    <li>Press Enter for the next step. Set the 20 minute meeting before you leave.</li>
+    <li>Open the file. Press F for full screen. A clicker or the arrow keys move it.</li>
+    <li>Click once for each idea. A click while it moves will finish that part.</li>
+    <li>Stay quiet while the years play. Then read the last line out loud, word for word.</li>
+    <li>Press N to put in the client's numbers. Press Enter to run them.</li>
+    <li>Set the 20 minute meeting before you leave. Press Home to start fresh. A shows your notes.</li>
   </ol>
 </div>
 
@@ -69,13 +69,13 @@ th{font-weight:600;white-space:nowrap}
 {{ENGINE}}
 {{COPY}}
 document.getElementById("notes").innerHTML = Object.values(NOTES).map(n =>
-  `<tr><th>${n.name}</th><td><b>Say</b> ${n.say}</td><td><b>Ask</b> ${n.ask}</td></tr>`).join("");
+  `<tr><th>${n.name}</th><td><b>Say</b> ${n.say}</td><td>${n.ask ? "<b>Ask</b> " + n.ask : ""}</td></tr>`).join("");
 const at = (startYear, paycheckPct) => runOneBadYear({ savings: 1000000, paycheckPct, startYear }).summary;
 const s = at(2000, 4), d = at(1996, 4), c = at(1929, 4), b = s.balance, h = at(2000, 7).balance;
 document.getElementById("push1").textContent = `The seller ended higher in ${b.sellerEndedHigher} of ${b.windows}.`;
 document.getElementById("know").textContent =
   `These use $1,000,000 and a 4 percent paycheck. Start in 2000: the seller ends with ${money(s.seller.end)} and the policy owner with ${money(s.owner.end)}. ` +
-  `Start in 1996, the opening example: the seller ends ahead, ${money(d.seller.end)} to ${money(d.owner.end)}. ` +
+  `Start in 1996 and the seller ends ahead, ${money(d.seller.end)} to ${money(d.owner.end)}. ` +
   `The policy owner can run short too. Start in 1929 and he misses ${c.owner.missedPaychecks} paychecks. The seller misses ${c.seller.missedPaychecks}. ` +
   `At a 7 percent paycheck, the policy owner runs short in ${h.ownerMissed} of ${h.windows} retirements and the seller in ${h.sellerMissed}. Do not say he never runs out unless the screen says so.`;
 </script>

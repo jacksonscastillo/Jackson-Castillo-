@@ -115,11 +115,13 @@ function runOneBadYear({ savings, paycheckPct, startYear, policyShare = 0.20, cr
   }
 
   const result = simulate(startYear);
-  const balance = { windows: 0, sellerEndedHigher: 0, sellerRanOut: 0, ownerRanOut: 0, sellerMissed: 0, ownerMissed: 0 };
+  const balance = { windows: 0, sellerEndedHigher: 0, sellerRanOut: 0, ownerRanOut: 0, sellerMissed: 0, ownerMissed: 0, sellerHigher: [] };
   for (let y = MARKET_FIRST_YEAR; y <= BALANCE_LAST_START; y++) {
     const s = simulate(y).summary;
     balance.windows++;
-    if (s.seller.end > s.owner.end) balance.sellerEndedHigher++;
+    const higher = s.seller.end > s.owner.end;
+    balance.sellerHigher.push(higher); // one per start year, 1926 first
+    if (higher) balance.sellerEndedHigher++;
     if (s.seller.ranOutYear !== null) balance.sellerRanOut++;
     if (s.owner.ranOutYear !== null) balance.ownerRanOut++;
     if (s.seller.missedPaychecks > 0) balance.sellerMissed++;

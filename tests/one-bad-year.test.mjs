@@ -6,15 +6,15 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const DIR = new URL("../one-bad-year/", import.meta.url);
-const FILES = ["one_bad_year_desktop.html", "one_bad_year.html", "one_bad_year_advisor_sheet.html"];
+const FILES = ["one_bad_year.html", "one_bad_year_advisor_sheet.html"];
 const read = f => readFileSync(new URL(f, DIR), "utf8");
 const block = (s, name) => s.match(new RegExp(`// ---- ${name} START ----[\\s\\S]*?// ---- ${name} END ----`))?.[0];
 
 const source = block(read("src/engine.js"), "ENGINE");
-const { run, MARKET } = vm.runInNewContext(`${block(read(FILES[1]), "ENGINE")}
+const { run, MARKET } = vm.runInNewContext(`${block(read(FILES[0]), "ENGINE")}
 ;({run:runOneBadYear,MARKET})`);
-const copy = vm.runInNewContext(`${block(read(FILES[1]), "ENGINE")}
-${block(read(FILES[1]), "COPY")}
+const copy = vm.runInNewContext(`${block(read(FILES[0]), "ENGINE")}
+${block(read(FILES[0]), "COPY")}
 ;({balanceLine})`);
 const $ = Math.round;
 const base = { savings: 1_000_000, paycheckPct: 4 };
@@ -51,6 +51,8 @@ test("acceptance: all 71 windows", () => {
   assert.equal(b.sellerEndedHigher, 61);
   assert.equal(b.sellerRanOut, 2);
   assert.equal(b.ownerRanOut, 0);
+  assert.equal(b.sellerHigher.length, 71);
+  assert.equal(b.sellerHigher.filter(Boolean).length, 61);
   const w = windows();
   assert.equal(Math.min(...w.filter(s => s.seller.ranOutYear).map(s => s.seller.ranOutYear - s.firstYear + 1)), 15);
   assert.equal($(Math.min(...w.map(s => s.owner.end))), 74869);

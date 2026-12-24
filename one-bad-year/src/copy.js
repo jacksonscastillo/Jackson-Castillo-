@@ -61,21 +61,18 @@ function endCaption(s) {
   return `${s.lastYear}. ${text}`;
 }
 
-const NOTES = {
-  numbers: {
-    name: "Your numbers",
-    say: "These are your numbers. Both people start with the same dollars.",
-    ask: "What paycheck do you want to pay yourself?"
-  },
-  picture: {
-    name: "The picture",
-    say: "Watch the color of each paycheck. Blue came from the policy.",
-    ask: "What did you notice in the bad years?"
-  },
-  next: {
-    name: "Your next step",
-    say: "The policy takes years to build. Let us see what yours would take.",
-    ask: "What day works for 20 minutes?"
-  }
-};
+// One entry per beat of the presentation, in order.
+const NOTES = [
+  { name: "Open", say: "Let me show you one idea. It takes five minutes.", ask: "Who has told you how the paycheck part works?" },
+  { name: "The day you retire", say: "This is your money on the day you stop work.", ask: "" },
+  { name: "The paycheck", say: "No one pays you now. You pay yourself.", ask: "What do you need each year?" },
+  { name: "The market falls", say: "These are real years. Watch the stack.", ask: "" },
+  { name: "The bad sale", say: "Red means he sold after a bad year.", ask: "How would that feel?" },
+  { name: "The second person", say: "Same dollars. Part of his is in a policy.", ask: "" },
+  { name: "The policy pays", say: "Blue means the policy paid. He sold nothing.", ask: "What did you notice?" },
+  { name: "26 real years", say: "Now watch it all. I will stay quiet.", ask: "Which one would you rather be?" },
+  { name: "The honest part", say: "Most of the time the seller ends with more. You should know that.", ask: "Which matters more to you, the most money or a steady paycheck?" },
+  { name: "Your numbers", say: "That was an example. Let us run yours.", ask: "What year feels most like today?" },
+  { name: "Next step", say: "The policy takes years to build. Let us see what yours would take.", ask: "What day works for 20 minutes?" }
+];
 // ---- COPY END ----
