@@ -1,6 +1,5 @@
-import { NMISAnalysis } from './components/NMISAnalysis.js';
-
-const { useState } = React;
-
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<NMISAnalysis />);
+(() => {
+  const { NMISAnalysis } = window.NMIS;
+  const h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(NMISAnalysis, null));
+})();

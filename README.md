@@ -241,12 +241,12 @@ The brief it was built from is in [`two-by-four-prompt.md`](two-by-four-prompt.m
 
 1. Clone the repository
 2. Open `index.html` in a modern web browser
-3. No build step required - uses CDN for React and Babel
+3. No build step required - React loads from a CDN, and the scripts in `js/` load in order from `index.html`
 
 ## Technology Stack
 
 - **React 18**: UI framework (loaded from CDN)
-- **Babel Standalone**: JSX transpilation in browser
+- **Plain scripts**: components call `React.createElement` (as `h`) and share one `window.NMIS` object, so the page also works when opened from disk
 - **CSS3**: Styling with CSS custom properties
 - **Vanilla JavaScript**: Component logic
 
