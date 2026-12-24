@@ -148,7 +148,6 @@ function view(name) {
     hero:  { w: 5.2, h: 5.0, ty: 2.9, tx: 0, tz: .2, az: -.62, el: .16, ox: .21, oy: .03 },
     one:   { w: 7, h: 9.2, ty: 2.7, tx: 0, tz: .6, az: -.42, el: .24, ox: .2, oy: .05 },
     tiles: { w: 4.6, h: 4.6, ty: .75, tx: 0, tz: 1.1, az: -.3, el: .5, ox: .2, oy: .06 },
-    last:  { w: 7, h: 9.2, ty: 2.7, tx: 0, tz: .6, az: -.42, el: .24, ox: .2, oy: .05 },
     pair:  { w: 13.5, h: 10.8, ty: 2.5, tx: .1, tz: .6, az: -.16, el: .22, ox: 0, oy: .13 },
     base:  { w: 6.6, h: 5.9, ty: 1.4, tx: 3.1, tz: .8, az: -.26, el: .34, ox: .18, oy: .03 },
     run:   { w: 12.5, h: runH, ty: runH * .271 - .61, tx: .1, tz: .6, az: 0, el: .26, ox: 0, oy: .01 },
@@ -157,9 +156,9 @@ function view(name) {
   };
   const v = { ...V[name] };
   if (tall) {
-    v.ox = 0; v.oy = { run: -.05, last: .0, pair: .1 }[name] ?? .12;
+    v.ox = 0; v.oy = { run: -.05, pair: .1 }[name] ?? .12;
     if (name === "base") v.tx = 2.6;
-    const need = { hero: 4.4, one: 5, last: 7.6, tiles: 4, pair: 8.2, base: 5.4, run: 8.6, grid: 9.4, away: 9 }[name];
+    const need = { hero: 4.4, one: 5, tiles: 4, pair: 8.2, base: 5.4, run: 8.6, grid: 9.4, away: 9 }[name];
     v.w = need; v.h = Math.min(v.h * 1.5, need * 2.4);
   }
   return v;
@@ -241,9 +240,9 @@ const BEATS = [
   async function next() {
     const s = result.summary;
     words("So which December are you planning for?",
-      `With ${money(input.savings)} saved and a ${money(s.paycheckYear)} paycheck, the policy in this picture held ${money(s.owner.cvStart)} of cash value on the day you retired. Building it takes premiums over many years. That is the 20 minute conversation.`, "long");
+      `With ${money(input.savings)} saved and a ${money(s.paycheckYear)} paycheck, the policy in this picture held ${money(s.owner.cvStart)} of cash value on the day you retired. Building it takes premiums over many years.`, "long");
     S.grid = 0;
-    await Promise.all([glide(1600, { ...view("last"), aX: -30, bX: 0 }), rewind(900)]);
+    await Promise.all([glide(1600, { ...view("one"), aX: -30, bX: 0 }), rewind(900)]);
     labels.cv = true;
   }
 ];
@@ -282,7 +281,7 @@ async function go(n, { quick = false } = {}) {
   if (!cvLabelBeats.has(n)) labels.b = false;
   setYear(null); note(""); ended(false); flying = null; S.aGhost = S.bGhost = 0;
   document.body.dataset.beat = n;
-  show("panel", n === NUMBERS); show("contact", n === NEXT); show("key", n >= 5 && n <= RUN); show("unit", (n >= 1 && n <= 3) || n === 5 || n === RUN);
+  show("panel", n === NUMBERS); show("key", n >= 5 && n <= RUN); show("unit", (n >= 1 && n <= 3) || n === 5 || n === RUN);
   el("bar").style.width = `${(n + 1) / BEATS.length * 100}%`;
   el("prev").disabled = n === 0; el("next").disabled = n === NEXT;
   el("noteSay").textContent = NOTES[n].say; el("noteAsk").textContent = NOTES[n].ask; el("noteAskBox").hidden = !NOTES[n].ask;
@@ -355,7 +354,7 @@ function wire() {
   addEventListener("resize", () => {
     sizeStage();
     if (busy) go(beat, { quick: true });
-    else { const n = { 0: "hero", 1: "one", 2: "one", 3: "one", 4: "tiles", 5: "pair", 6: "base", 7: "run", 8: "grid", 9: "away", 10: "last" }[beat]; Object.assign(S, view(n)); if (n === "pair" || n === "run") Object.assign(S, PAIR()); paint(); }
+    else { const n = { 0: "hero", 1: "one", 2: "one", 3: "one", 4: "tiles", 5: "pair", 6: "base", 7: "run", 8: "grid", 9: "away", 10: "one" }[beat]; Object.assign(S, view(n)); if (n === "pair" || n === "run") Object.assign(S, PAIR()); paint(); }
   });
 }
 // Testing hooks. Nothing on screen uses them.

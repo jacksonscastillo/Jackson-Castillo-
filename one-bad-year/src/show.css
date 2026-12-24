@@ -23,10 +23,10 @@ button{cursor:pointer}
 #words.long #title{font-size:calc(4.1*var(--u))}
 #words.long #sub{font-size:calc(1.6*var(--u));max-width:calc(37*var(--u))}
 
-.on-fade,#year,#caption,#balance,#key,#unit,.tag,#panel,#contact{opacity:0;transition:opacity .5s ease;pointer-events:none}
+.on-fade,#year,#caption,#balance,#key,#unit,.tag,#panel{opacity:0;transition:opacity .5s ease;pointer-events:none}
 .on{opacity:1!important}
-#panel.on,#contact.on{pointer-events:auto}
-#panel:not(.on),#contact:not(.on){visibility:hidden}
+#panel.on{pointer-events:auto}
+#panel:not(.on){visibility:hidden}
 
 .tag{position:fixed;left:0;top:0;width:0;display:flex;justify-content:center;transition:opacity .5s ease;will-change:transform}
 .tag>div{position:absolute;bottom:calc(1.1*var(--u));text-align:center;white-space:nowrap}
@@ -84,10 +84,6 @@ body[data-beat="7"] #unit{bottom:auto;top:calc(4.7*var(--u))}
 .years input::-moz-range-thumb{width:28px;height:100%;border-radius:0;background:transparent;border:0}
 .years input:focus-visible{outline-offset:2px}
 
-#contact{position:fixed;left:var(--pad);bottom:calc(8.5*var(--u));display:flex;gap:calc(2.2*var(--u));align-items:center}
-#contact span{display:flex;flex-direction:column;gap:calc(.3*var(--u))}
-#contact a:not(.primary){color:var(--blue);font-weight:600;text-decoration:none;font-size:calc(1.5*var(--u))}
-body[data-beat="10"] #words{transform:translateY(-68%)}
 
 footer{position:fixed;left:var(--pad);right:var(--pad);bottom:calc(1.5*var(--u));display:flex;gap:calc(2*var(--u));align-items:center;font-size:max(13px,calc(.95*var(--u)));line-height:1.3;color:var(--gray);pointer-events:none}
 footer>*{pointer-events:auto}
@@ -108,7 +104,7 @@ dialog .primary{font-size:17px;padding:0 36px;margin-top:30px}
 
 @media (max-aspect-ratio:1/1){
   :root{--u:min(1.9vw,1.15vh);--pad:24px}
-  #words,#words.long,body[data-beat="10"] #words{top:calc(3.4*var(--u) + env(safe-area-inset-top));transform:none;width:auto;right:var(--pad)}
+  #words,#words.long{top:calc(3.4*var(--u) + env(safe-area-inset-top));transform:none;width:auto;right:var(--pad)}
   #words.top{text-align:left;width:auto}
   #words.top #sub{margin-left:0}
   #title,#words.top #title,#words.long #title{font-size:max(30px,calc(4.6*var(--u)))}
@@ -118,7 +114,7 @@ dialog .primary{font-size:17px;padding:0 36px;margin-top:30px}
   .tag .name,.tag .why,#tagCv>div{font-size:14px}
   .tag .name{white-space:normal;width:120px}
   #tagCv>div{left:auto;right:0;top:62px;text-align:right}
-  body[data-beat="10"] #tagCv>div{left:12px;right:auto;top:0;text-align:left}
+  body[data-beat="10"] #tagCv>div{top:80px}
   #tagCv b{font-size:16px}
   #year,body[data-beat="3"] #year,body[data-beat="6"] #year{top:auto}
   body[data-beat="7"] #year{top:calc(3*var(--u) + 44px)}
@@ -138,8 +134,6 @@ dialog .primary{font-size:17px;padding:0 36px;margin-top:30px}
   .rail{height:44px}
   #runMine{width:100%}
   .primary{font-size:18px}
-  #contact{left:var(--pad);right:var(--pad);bottom:100px;flex-direction:column;align-items:stretch;gap:10px;text-align:center}
-  #contact a:not(.primary){font-size:17px;padding:8px;background:#fff}
   footer{bottom:calc(10px + env(safe-area-inset-bottom));gap:8px;align-items:flex-end}
   footer .who{display:none}
   footer button{width:44px;height:44px}

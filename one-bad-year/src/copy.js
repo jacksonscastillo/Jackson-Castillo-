@@ -73,6 +73,6 @@ const NOTES = [
   { name: "26 real years", say: "Now watch it all. I will stay quiet.", ask: "Which one would you rather be?" },
   { name: "The honest part", say: "Most of the time the seller ends with more. You should know that.", ask: "Which matters more to you, the most money or a steady paycheck?" },
   { name: "Your numbers", say: "That was an example. Let us run yours.", ask: "What year feels most like today?" },
-  { name: "Next step", say: "The policy takes years to build. Let us see what yours would take.", ask: "What day works for 20 minutes?" }
+  { name: "The question", say: "A policy takes years to build. So this is a choice you make early.", ask: "What would you want to pay you in a bad year?" }
 ];
 // ---- COPY END ----

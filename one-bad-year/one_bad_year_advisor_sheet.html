@@ -42,7 +42,7 @@ th{font-weight:600;white-space:nowrap}
     <li>Click once for each idea. A click while it moves will finish that part.</li>
     <li>Stay quiet while the years play. Then read the last line out loud, word for word.</li>
     <li>Press N to put in the client's numbers. Press Enter to run them.</li>
-    <li>Set the 20 minute meeting before you leave. Press Home to start fresh. A shows your notes.</li>
+    <li>Stop on the last question. Let them answer. Press Home to start fresh. A shows your notes.</li>
   </ol>
 </div>
 
@@ -57,7 +57,7 @@ th{font-weight:600;white-space:nowrap}
   <p><b>"I would have more money without it."</b> Often, yes. <span id="push1"></span> The policy is there for the bad ones. You just saw both.</p>
   <p><b>"Why not just hold cash?"</b> You can, and it can pay you in a bad year too. A policy adds a death benefit. It also takes years of premiums. Let us compare both.</p>
   <p><b>"Is the 4.5 percent promised?"</b> No. It is an assumption, set below our 2026 dividend scale interest rate of 5.75 percent. Dividends are not guaranteed.</p>
-  <p><b>"What does it cost?"</b> It depends on your age, health and paycheck. The picture leaves out the premiums. That is what the 20 minutes is for.</p>
+  <p><b>"What does it cost?"</b> It depends on your age, health and paycheck. The picture leaves out the premiums. I can work out yours.</p>
   <p><b>"That is the past. Why should I care?"</b> Fair. It cannot tell you what comes next. It shows how one choice held up in real bad years.</p>
 </div>
 
@@ -277,7 +277,7 @@ const NOTES = [
   { name: "26 real years", say: "Now watch it all. I will stay quiet.", ask: "Which one would you rather be?" },
   { name: "The honest part", say: "Most of the time the seller ends with more. You should know that.", ask: "Which matters more to you, the most money or a steady paycheck?" },
   { name: "Your numbers", say: "That was an example. Let us run yours.", ask: "What year feels most like today?" },
-  { name: "Next step", say: "The policy takes years to build. Let us see what yours would take.", ask: "What day works for 20 minutes?" }
+  { name: "The question", say: "A policy takes years to build. So this is a choice you make early.", ask: "What would you want to pay you in a bad year?" }
 ];
 // ---- COPY END ----
 document.getElementById("notes").innerHTML = Object.values(NOTES).map(n =>

@@ -75,6 +75,8 @@ await part("words", async () => {
     await checkText(p, `beat ${n}`);
     await p.screenshot({ path: `${shots}/beat_${n}.png` });
   }
+  // The deck is presented in the room, so it never asks anyone to book or write.
+  assert.equal(await p.locator('a[href^="mailto:"],a[href^="sms:"],a[href^="tel:"]').count(), 0);
   await p.evaluate(() => el("howLink").click());
   const how = await p.evaluate(() => el("how").innerText);
   clean(how, "how"); note(how, "disclosure");
