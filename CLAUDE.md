@@ -50,3 +50,13 @@ Controlled by `state.mode`:
 ### Playback Engine
 
 `tick()` runs on `setTimeout` with variable delay — shorter delays for normal months (~50 ms), longer for crisis months (up to 1500 ms) to dramatize downturns. Speed multiplier (`state.speed`) scales all delays. `startPlay()` / `stopPlay()` manage the timer.
+
+## One Bad Year (`one-bad-year/`)
+
+A separate client piece: three self contained offline HTML files generated from `one-bad-year/src/`. Never edit the generated files. Edit `src/`, then:
+
+- `node one-bad-year/build.mjs` rebuilds all three, so the engine stays byte for byte identical.
+- `npm test` includes `tests/one-bad-year.test.mjs`, which pins the acceptance dollar values.
+- `node one-bad-year/e2e.mjs <screenshot folder> [phone|desktop|sheet]` walks the built files in Playwright.
+
+Every number on screen comes from `runOneBadYear()`. Visible copy has no hyphens or dashes. The piece is pending principal review under FINRA Rule 2210, and `main` deploys to a public site, so do not merge or link it before approval.
