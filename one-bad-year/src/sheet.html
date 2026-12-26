@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Bad Year, advisor sheet</title>
+<style>
+{{FONTS}}
+:root{--ink:#111214;--gray:#6B7280;--line:#E5E7EB;--blue:#5C79A6;--tint:#DCE1F2;--serif:"Source Serif 4",Georgia,serif;--sans:"Source Sans 3",system-ui,sans-serif}
+@page{size:letter;margin:.36in .45in}
+*{box-sizing:border-box;margin:0}
+body{color:var(--ink);background:#fff;font:400 13px/1.22 var(--sans);font-variant-numeric:tabular-nums lining-nums;width:7.6in;margin:0 auto;padding:.3in 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{body{padding:0}}
+h1,h2{font-family:var(--serif)}
+h1{font-size:25px;font-weight:600;line-height:1.1}
+h2{font-size:15.5px;font-weight:600;margin:7px 0 2px}
+.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #7A96C1;padding-bottom:6px}
+.top span{font-variant-caps:small-caps;font-weight:600;color:var(--blue);font-size:15px}
+.status{color:var(--blue);font-weight:600;margin-top:6px}
+.glance{background:var(--tint);padding:7px 14px;margin-top:6px}
+.glance h2{margin-top:0}
+ol{padding-left:18px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:1px 10px 1px 0;border-top:1px solid var(--line)}
+th{font-weight:600;white-space:nowrap}
+.push p{border-top:1px solid var(--line);padding:2px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.fine{color:var(--gray);font-size:13px;border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+</style>
+</head>
+<body>
+<div class="top"><h1>One Bad Year</h1><span>Jackson Castillo, Northwestern Mutual</span></div>
+<p class="status">Advisor use only. Pending principal review under FINRA Rule 2210. Do not show to clients until approved.</p>
+
+<div class="glance">
+  <h2>At a glance: how to run it</h2>
+  <ol>
+    <li>Open the file. Press F for full screen. A clicker or the arrow keys move it.</li>
+    <li>Click once for each idea. A click while it moves will finish that part.</li>
+    <li>Stay quiet while the years play. Then read the last line out loud, word for word.</li>
+    <li>Press N to put in the client's numbers. Press Enter to run them.</li>
+    <li>Stop on the last question. Let them answer. Press Home to start fresh. A shows your notes.</li>
+  </ol>
+</div>
+
+<h2>Say and ask</h2>
+<table><tbody id="notes"></tbody></table>
+
+<h2>Know this before you show it</h2>
+<p id="know"></p>
+
+<h2>Five pushbacks</h2>
+<div class="push">
+  <p><b>"I would have more money without it."</b> Often, yes. <span id="push1"></span> The policy is there for the bad ones. You just saw both.</p>
+  <p><b>"Why not just hold cash?"</b> You can, and it can pay you in a bad year too. A policy adds a death benefit. It also takes years of premiums. Let us compare both.</p>
+  <p><b>"Is the 4.5 percent promised?"</b> No. It is an assumption, set below our 2026 dividend scale interest rate of 5.75 percent. Dividends are not guaranteed.</p>
+  <p><b>"What does it cost?"</b> It depends on your age, health and paycheck. The picture leaves out the premiums. I can work out yours.</p>
+  <p><b>"That is the past. Why should I care?"</b> Fair. It cannot tell you what comes next. It shows how one choice held up in real bad years.</p>
+</div>
+
+<div class="two">
+  <div><h2>Words to use</h2><p>Paycheck. Bad year. Sells. Owns a whole life policy. Policy money. Cash value. Credited. What is left.</p></div>
+  <div><h2>Words to avoid</h2><p>Sequence risk. Decumulation. Volatility buffer. Portfolio. Liquidate. Drawdown. Projection. Guaranteed. Earns.</p></div>
+</div>
+
+<p class="fine">Historical illustration using actual S&amp;P 500 total returns 1926 to 2025. You cannot invest in an index. Taxes, fees and premiums are not shown. Both people start with the same dollars. The policy owner holds 20 percent as cash value, credited 4.5 percent a year. Loans and withdrawals reduce the death benefit and cash value and may be taxed. Jackson Castillo, Registered Representative of Northwestern Mutual Investment Services, LLC (NMIS), a subsidiary of The Northwestern Mutual Life Insurance Company, Milwaukee, WI, member FINRA and SIPC. Series 7 and Series 63.</p>
+<script>
+"use strict";
+{{ENGINE}}
+{{COPY}}
+document.getElementById("notes").innerHTML = Object.values(NOTES).map(n =>
+  `<tr><th>${n.name}</th><td><b>Say</b> ${n.say}</td><td>${n.ask ? "<b>Ask</b> " + n.ask : ""}</td></tr>`).join("");
+const at = (startYear, paycheckPct) => runOneBadYear({ savings: 1000000, paycheckPct, startYear }).summary;
+const s = at(2000, 4), d = at(1996, 4), c = at(1929, 4), b = s.balance, h = at(2000, 7).balance;
+document.getElementById("push1").textContent = `The seller ended higher in ${b.sellerEndedHigher} of ${b.windows}.`;
+document.getElementById("know").textContent =
+  `These use $1,000,000 and a 4 percent paycheck. Start in 2000: the seller ends with ${money(s.seller.end)} and the policy owner with ${money(s.owner.end)}. ` +
+  `Start in 1996 and the seller ends ahead, ${money(d.seller.end)} to ${money(d.owner.end)}. ` +
+  `The policy owner can run short too. Start in 1929 and he misses ${c.owner.missedPaychecks} paychecks. The seller misses ${c.seller.missedPaychecks}. ` +
+  `At a 7 percent paycheck, the policy owner runs short in ${h.ownerMissed} of ${h.windows} retirements and the seller in ${h.sellerMissed}. Do not say he never runs out unless the screen says so.`;
+</script>
+</body>
+</html>
