@@ -31,7 +31,7 @@ const MANDATED = [/^In all 71 thirty year retirements/, /^Historical illustratio
   /^Building it takes premiums over many years/, /^Jackson Castillo, Northwestern Mutual$/];
 
 const visible = p => p.evaluate(() => {
-  const seen = [...document.querySelectorAll("main *, footer *, .notes *")].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.children.length === 0 && e.textContent.trim());
+  const seen = [...document.querySelectorAll("main *:not(h1 *), footer *, .notes *")].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (e.children.length === 0 || e.id === "title") && e.textContent.trim());
   const attrs = [...document.querySelectorAll("[aria-label],[aria-valuetext]")].flatMap(e => [e.getAttribute("aria-label"), e.getAttribute("aria-valuetext")]).filter(Boolean);
   return [document.title, ...seen.map(e => e.textContent), document.querySelector("footer p").textContent, el("inSavings").value, ...attrs].join("\n");
 });
@@ -73,6 +73,7 @@ await part("words", async () => {
     await p.evaluate(n => window.__go(n), n);
     await p.waitForTimeout(400);
     await checkText(p, `beat ${n}`);
+    if (n === 3) assert.equal(await p.textContent("#fell"), "The market fell 22.1 percent.");
     await p.screenshot({ path: `${shots}/beat_${n}.png` });
   }
   // The deck is presented in the room, so it never asks anyone to book or write.
@@ -87,7 +88,7 @@ await part("words", async () => {
 // Nothing at the ending may sit on top of anything else.
 async function apart(p, tag) {
   const hits = await p.evaluate(() => {
-    const ids = ["valA", "valB", "noteA", "noteB", "cvVal", "caption", "balance", "unit"];
+    const ids = ["valA", "valB", "noteA", "noteB", "cvVal", "caption", "balance", "unit", "key"];
     const box = ids.map(id => { const r = document.createRange(); r.selectNodeContents(el(id)); return [id, r.getBoundingClientRect()]; }).filter(([, r]) => r.width && r.height);
     const out = box.filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0).map(([id]) => id + " off screen");
     box.forEach(([a, r], i) => box.slice(i + 1).forEach(([b, q]) => {
@@ -126,6 +127,9 @@ for (const [name, cases] of Object.entries(CASES)) await part(name, async () => 
     await p.waitForTimeout(250);
     await apart(p, tag);
     await p.screenshot({ path: `${shots}/end_${startYear}.png` });
+    await p.setViewportSize({ width: 1024, height: 768 }); // an older square projector
+    await p.waitForTimeout(250);
+    await apart(p, tag + " on a square screen");
     await p.setViewportSize(small.viewport);
   }
   await close();
@@ -149,6 +153,8 @@ await part("keys", async () => {
   await p.focus("#inYear"); await p.keyboard.press("ArrowLeft");
   assert.equal(await p.textContent("#outYear"), "1999");
   assert.equal(await p.textContent("#outPay"), "$125,000");
+  assert.equal(await p.textContent("#valB"), "$2,500,000"); // the stack beside the questions follows along
+  assert.equal(await p.textContent("#cvVal"), "$500,000");
   await p.click("#runMine"); await on(7);
   await p.keyboard.press("ArrowRight"); await p.waitForFunction(() => !window.__state().busy);
   const { s, input } = await st(p);

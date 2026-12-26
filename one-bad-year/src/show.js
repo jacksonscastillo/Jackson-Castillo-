@@ -8,15 +8,20 @@ let beat = -1, token = 0, fast = false, busy = false;
 
 // ---------- time ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let fitted = "", jobs = [], raf = 0, last = 0, slow = 0;
+let fitted = "", jobs = [], raf = 0, last = 0, slow = 0, still = false, drift = 0, alive = 0;
 function loop(now) {
   const dt = Math.min(120, now - last); last = now;
   // On a slow machine, give up a little sharpness to keep the motion smooth.
   slow = dt > 34 ? slow + 1 : Math.max(0, slow - 1);
-  if (slow > 14 && (stage.sharp || 2) > .75) { stage.sharp = Math.min(stage.sharp || 2, devicePixelRatio || 1) * .75; slow = 0; sizeStage(); }
+  if (slow > 14 && (stage.sharp || 2) > .75) { stage.sharp = Math.min(stage.sharp || 2, devicePixelRatio || 1) * .75; slow = 0; still = true; sizeStage(); }
   jobs = jobs.filter(j => { j.t += dt; const p = clamp01(j.t / j.ms); j.fn(p); if (p >= 1) j.done(); return p < 1; });
+  // The camera never quite stops, so the picture feels alive. It holds still under big numbers.
+  if (!still && !calm) {
+    alive += ((labels.a || labels.b ? 0 : 1) - alive) * Math.min(1, dt / 900);
+    drift += dt; stage.sway = Math.sin(drift / 3600) * .045 * alive;
+  }
   paint();
-  raf = jobs.length ? requestAnimationFrame(loop) : 0;
+  raf = jobs.length || (!still && !calm) ? requestAnimationFrame(loop) : 0;
 }
 function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 const STOP = Symbol("stop");
@@ -42,7 +47,14 @@ function glide(ms, to, ease = smooth) {
 // ---------- words over the picture ----------
 function words(title, sub = "", cls = "") {
   const box = el("words"), key = title + "|" + sub;
-  const set = () => { el("title").textContent = title; el("sub").textContent = sub; box.className = cls; };
+  // {r|words} turn red, {b|words} blue, {big|words} large.
+  const set = () => {
+    el("title").replaceChildren(...title.split(/(\{\w+\|[^}]*\})/).filter(Boolean).map(t => {
+      const m = t.match(/^\{(\w+)\|([^}]*)\}$/); if (!m) return t;
+      const s = document.createElement("span"); s.className = m[1]; s.textContent = m[2]; return s;
+    }));
+    el("sub").textContent = sub; box.className = cls;
+  };
   const same = box.dataset.key === key;
   box.dataset.key = key;
   if (fast || calm) return set();
@@ -61,6 +73,7 @@ function paint() {
     const top = heightOf(S[side + "Inv"] + S[side + "Cv"]);
     const ghost = S[side + "Ghost"] > .02 ? heightOf(S[side + "GhostHi"]) : 0;
     const p = toScreen(S[side + "X"], Math.max(top, mix(top, Math.max(top, ghost), clamp01(S[side + "Ghost"] * 1.5))), 0);
+    p.y -= Math.max(0, toScreen(S[side + "X"], top, 0).y - toScreen(S[side + "X"], top, -SLAB.d / 2).y); // clear of the far edge
     tag.style.transform = `translate(${p.x}px,${p.y}px)`;
   };
   place("tagA", "a", labels.a); place("tagB", "b", labels.b);
@@ -95,8 +108,11 @@ function useRun(r, inp) {
 function setYear(i) {
   const y = i === null ? null : result.years[i];
   show("year", y);
-  if (y) { el("yearNum").textContent = y.year; el("year").classList.toggle("down", y.marketReturn < 0); }
+  const down = y && y.marketReturn < 0;
+  if (y) { el("yearNum").textContent = y.year; el("year").classList.toggle("down", down); el("fell").textContent = down ? `The market fell ${(Math.abs(y.marketReturn) * 100).toFixed(1)} percent.` : ""; }
+  mood(down && beat !== 6 ? "down" : beat === 6 ? "safe" : "");
 }
+const mood = m => { document.body.dataset.mood = m; };
 async function rewind(ms = 900) {
   setYear(null); note("");
   flying = null;
@@ -139,11 +155,15 @@ async function playYear(i, { b = true, slow = 1, speak = true } = {}) {
 }
 
 // ---------- camera ----------
+const heightAt = (dollars, zoom) => dollars / unit0 / Math.pow(2, zoom) * SLAB.h;
 // Wide screens put words beside the picture. Tall screens put them above it.
 function view(name) {
   const tall = isTall();
   const top = Math.max(...result.years.map((y, i) => Math.max(y.seller.afterMarket, y.owner.afterMarket) / unit0 / Math.pow(2, zooms[i]))) * SLAB.h;
   const runH = Math.max(10.4, top + 6.6); // the floor stays put on screen, however tall the stacks get
+  const lastYear = result.years[result.years.length - 1];
+  const endTop = heightAt(Math.max(lastYear.seller.end, lastYear.owner.end), zooms[zooms.length - 1]);
+  const endH = Math.max(7.6, endTop * 1.8 + 1.3); // moves in on what is left
   const V = {
     hero:  { w: 5.2, h: 5.0, ty: 2.9, tx: 0, tz: .2, az: -.62, el: .16, ox: .21, oy: .03 },
     one:   { w: 7, h: 9.2, ty: 2.7, tx: 0, tz: .6, az: -.42, el: .24, ox: .2, oy: .05 },
@@ -152,13 +172,15 @@ function view(name) {
     base:  { w: 6.6, h: 5.9, ty: 1.4, tx: 3.1, tz: .8, az: -.26, el: .34, ox: .18, oy: .03 },
     run:   { w: 12.5, h: runH, ty: runH * .271 - .61, tx: .1, tz: .6, az: 0, el: .26, ox: 0, oy: .01 },
     grid:  { w: 11, h: 9.2, ty: 0, tx: GRID.x, tz: GRID.z, az: -.28, el: .72, ox: .19, oy: .03 },
+    end:   { w: 14.5, h: endH, ty: endH * .271 - .61, tx: .1, tz: .6, az: 0, el: .26, ox: 0, oy: .01 },
     away:  { w: 11, h: 9.2, ty: 0, tx: GRID.x + 26, tz: GRID.z, az: 0, el: .6, ox: 0, oy: 0 }
   };
   const v = { ...V[name] };
+  if (!tall && stage.h <= 480 && name === "end") v.oy = -.04;
   if (tall) {
-    v.ox = 0; v.oy = { run: -.05, pair: .1 }[name] ?? .12;
+    v.ox = 0; v.oy = { run: -.05, end: -.05, pair: .1 }[name] ?? .12;
     if (name === "base") v.tx = 2.6;
-    const need = { hero: 4.4, one: 5, tiles: 4, pair: 8.2, base: 5.4, run: 8.6, grid: 9.4, away: 9 }[name];
+    const need = { hero: 4.4, one: 5, tiles: 4, pair: 8.2, base: 5.4, run: 8.6, end: 8.6, grid: 9.4, away: 9 }[name];
     v.w = need; v.h = Math.min(v.h * 1.5, need * 2.4);
   }
   return v;
@@ -187,16 +209,16 @@ const BEATS = [
     paid = { a: ["sold"], b: kinds.b };
   },
   async function falls() {
-    words("Then the market falls.", "2000. 2001. 2002. Three bad years in a row.");
+    words("Then the market {r|falls.}", "2000. 2001. 2002. Three bad years in a row.");
     useRun(story, STORY);
     await Promise.all([glide(900, { ...view("one"), aX: 0, bX: 16 }), rewind(600)]);
     labels.a = true;
     for (let i = 0; i < 3; i++) await playYear(i, { b: false, slow: 1.9, speak: false });
   },
   async function badSale() {
-    words("You still need the paycheck. So you sell while it is down.", "Red is a sale after a bad year. What you sell cannot grow back.", "long");
+    words("You still need the paycheck. So you {r|sell while it is down.}", "Red is a sale after a bad year. What you sell cannot grow back.", "long");
     toYear(2); S.bX = 16;
-    setYear(null); labels.a = false;
+    setYear(null); mood("down"); labels.a = false;
     await glide(1500, { ...view("tiles"), aX: 0 });
   },
   async function second() {
@@ -207,7 +229,7 @@ const BEATS = [
     labels.a = labels.b = labels.cv = true;
   },
   async function policyPays() {
-    words("After a bad year, the policy pays him.", "Blue is a paycheck from the policy. He sells nothing.");
+    words("After a bad year, {b|the policy pays him.}", "Blue is a paycheck from the policy. He sells nothing.");
     await Promise.all([rewind(500), glide(1300, { ...view("base"), aX: -14, bX: PAIR().bX })]);
     labels.cv = true;
     for (let i = 0; i < 3; i++) await playYear(i, { slow: 1.7, speak: false });
@@ -221,21 +243,27 @@ const BEATS = [
     await wait(1300);
     for (let i = 0; i < result.years.length; i++) await playYear(i);
     await wait(500);
+    setYear(null);
     note(endCaption(result.summary));
     ended(true);
+    await glide(1500, view("end"));
   },
   async function honest() {
     const b = result.summary.balance;
     gridKinds = b.sellerHigher;
-    words(`${b.sellerEndedHigher} of ${b.windows} times, the seller ended with more.`,
+    words(`{big|${b.sellerEndedHigher} of ${b.windows}} times, the seller ended with more.`,
       `Each tile is one 30 year retirement since 1926. Blue is where the policy owner ended with more. ${shortfall(b)}`, "long");
     S.grid = Math.min(S.grid, 0);
     await Promise.all([glide(1900, view("grid")), (async () => { await wait(700); await glide(1700, { grid: 1 }, p => p); })()]);
   },
   async function numbers() {
-    words("Now run it on your numbers.", "", "top");
+    words("Now run it on your numbers.", "", "ask");
+    if (isTall()) { paintInputs(); return glide(1400, view("away")); }
+    // Their own money, stacked beside the questions. It changes as they type.
+    Object.assign(S, { aX: -30, bX: 0, tilesA: 0, tilesB: 0, zoom: 0, grid: 0, drop: 0 });
     paintInputs();
-    await glide(1400, view("away"));
+    labels.b = labels.cv = true;
+    await Promise.all([glide(1500, view("one")), glide(1500, { drop: 1 }, p => p)]);
   },
   async function next() {
     const s = result.summary;
@@ -279,14 +307,14 @@ async function go(n, { quick = false } = {}) {
   if (n < RUN) useRun(story, STORY); else useRun(ownNumbers ? runOneBadYear(input) : story, ownNumbers ? input : STORY);
   labels.a = n === 5 || n === 4 ? labels.a : false; labels.b = labels.cv = false;
   if (!cvLabelBeats.has(n)) labels.b = false;
-  setYear(null); note(""); ended(false); flying = null; S.aGhost = S.bGhost = 0;
   document.body.dataset.beat = n;
-  show("panel", n === NUMBERS); show("key", n >= 5 && n <= RUN); show("unit", (n >= 1 && n <= 3) || n === 5 || n === RUN);
+  setYear(null); note(""); ended(false); flying = null; S.aGhost = S.bGhost = 0;
+  show("panel", n === NUMBERS); show("key", n >= 5 && n <= RUN); show("unit", (n >= 1 && n <= 3) || n === 5 || n === RUN || n === NUMBERS);
   el("bar").style.width = `${(n + 1) / BEATS.length * 100}%`;
   el("prev").disabled = n === 0; el("next").disabled = n === NEXT;
   el("noteSay").textContent = NOTES[n].say; el("noteAsk").textContent = NOTES[n].ask; el("noteAskBox").hidden = !NOTES[n].ask;
   try { await BEATS[n](); } catch (e) { if (e !== STOP) throw e; return; }
-  if (mine === token) { busy = false; fast = false; paint(); }
+  if (mine === token) { busy = false; fast = false; paint(); if (!still && !calm) wake(); }
 }
 // A click during a beat finishes it. The next click moves on.
 function forward() {
@@ -319,6 +347,7 @@ function paintInputs() {
   el("outYear").textContent = input.startYear;
   el("helpYear").textContent = `${s.yearsOfHistory} years of real history, to ${s.lastYear}.`;
   document.querySelectorAll("#ticks i").forEach(t => t.classList.toggle("on", +t.dataset.y === input.startYear));
+  if (beat === NUMBERS && !isTall()) { unit0 = input.savings / 20; S.bInv = input.savings - s.owner.cvStart; S.bCv = s.owner.cvStart; paint(); }
 }
 function runMine() { document.activeElement.blur(); ownNumbers = true; ran = { ...input }; go(RUN); }
 
@@ -354,14 +383,14 @@ function wire() {
   addEventListener("resize", () => {
     sizeStage();
     if (busy) go(beat, { quick: true });
-    else { const n = { 0: "hero", 1: "one", 2: "one", 3: "one", 4: "tiles", 5: "pair", 6: "base", 7: "run", 8: "grid", 9: "away", 10: "one" }[beat]; Object.assign(S, view(n)); if (n === "pair" || n === "run") Object.assign(S, PAIR()); paint(); }
+    else { const n = { 0: "hero", 1: "one", 2: "one", 3: "one", 4: "tiles", 5: "pair", 6: "base", 7: document.body.classList.contains("ended") ? "end" : "run", 8: "grid", 9: isTall() ? "away" : "one", 10: "one" }[beat]; Object.assign(S, view(n)); if (beat === 5 || beat === RUN) Object.assign(S, PAIR()); paint(); }
   });
 }
 // Testing hooks. Nothing on screen uses them.
-window.__go = (n, quick = true) => go(n, { quick });
+window.__go = (n, quick = true) => { still = quick; return go(n, { quick }); };
 window.__set = p => { setInput(p); ownNumbers = true; ran = { ...input }; };
 window.__run = () => go(RUN);
-window.__end = () => go(RUN, { quick: true });
+window.__end = () => window.__go(RUN);
 window.__state = () => ({ beat, busy, input: { ...input }, result, webgl: stage.ok, caption: el("caption").textContent });
 
 wire();

@@ -1,5 +1,6 @@
 // The picture. Draws whatever is in `S`; knows nothing about money rules.
-const COLORS = { slate: 0x7d8899, blue: 0x5073b4, red: 0xa02c1e, tile: 0x77839a, empty: 0xc3cce0 };
+// Invested money is pale paper with a blue band. Policy money is blue paper with a pale band.
+const COLORS = { paper: 0xd2daea, blue: 0x3f68b3, red: 0xb23a2b, tile: 0x8b9ab8, empty: 0xc6cfe1, bandPaper: 0x5b78a8, bandBlue: 0xdbe4f6, bandRed: 0xf3d9d4 };
 const SLAB = { w: 2.7, h: .26, d: 1.4 }, ROOM = 32;
 const GRID = { x: 0, z: 46, cols: 12 };
 
@@ -22,7 +23,7 @@ const mix = (a, b, p) => a + (b - a) * p;
 // Fixed, tiny offsets so the slabs look placed by hand.
 const jitter = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v) - .5; };
 
-const stage = { ok: false };
+const stage = { ok: false, sway: 0 };
 const heightOf = dollars => dollars / unit0 * SLAB.h / Math.pow(2, S.zoom);
 
 function initStage(canvas) {
@@ -51,7 +52,7 @@ function initStage(canvas) {
     const inst = (geo, skin, n) => {
       const m = new T3.InstancedMesh(geo, skin, n);
       m.castShadow = true; m.frustumCulled = false; m.count = 0;
-      for (let i = 0; i < n; i++) m.setColorAt(i, new T3.Color(COLORS.slate));
+      for (let i = 0; i < n; i++) m.setColorAt(i, new T3.Color(COLORS.paper));
       const mirror = new T3.InstancedMesh(geo, m.material, n);
       mirror.instanceMatrix = m.instanceMatrix; mirror.instanceColor = m.instanceColor; mirror.frustumCulled = false; mirror.count = 0;
       m.userData.mirror = mirror;
@@ -68,10 +69,10 @@ function initStage(canvas) {
     stage.slabs = inst(new T3.RoundedBoxGeometry(SLAB.w, SLAB.h - .012, SLAB.d, 3, .026), [edge, edge, face, face, edge, edge], 200);
     stage.tiles = inst(new T3.RoundedBoxGeometry(.235, .085, .44, 3, .026), new T3.MeshPhysicalMaterial({ roughness: .4, clearcoat: .5, clearcoatRoughness: .3 }), 160);
     const wrap = new T3.RoundedBoxGeometry(.5, SLAB.h - .002, SLAB.d + .016, 2, .02);
-    const white = new T3.MeshPhysicalMaterial({ color: 0xb4c0da, roughness: .75 });
+    const strap = new T3.MeshPhysicalMaterial({ roughness: .7, sheen: .3, sheenRoughness: .5 });
     stage.bands = [scene, under].map(parent => {
-      const m = new T3.InstancedMesh(wrap, white, 200);
-      m.instanceMatrix = stage.slabs.instanceMatrix; m.frustumCulled = false; m.count = 0; parent.add(m); return m;
+      const m = new T3.InstancedMesh(wrap, strap, 200);
+      m.instanceMatrix = stage.slabs.instanceMatrix; m.instanceColor = stage.strapColor ||= new T3.InstancedBufferAttribute(new Float32Array(600), 3); m.frustumCulled = false; m.count = 0; parent.add(m); return m;
     });
 
     // A white floor that lets a little of the reflection through, then the soft shadow.
@@ -89,11 +90,6 @@ function initStage(canvas) {
       const m = new T3.Mesh(new T3.PlaneGeometry(SLAB.w * 1.7, SLAB.d * 1.85), new T3.MeshBasicMaterial({ map: tex, transparent: true, opacity: .5, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.y = .004; m.renderOrder = 3; scene.add(m); return m;
     });
-    // What the market took this year.
-    stage.ghost = ["a", "b"].map(() => {
-      const m = new T3.Mesh(new T3.BoxGeometry(SLAB.w - .03, 1, SLAB.d - .03), new T3.MeshBasicMaterial({ color: 0xa93226, transparent: true, opacity: 0, depthWrite: false }));
-      m.renderOrder = 4; m.visible = false; scene.add(m); return m;
-    });
     stage.dummy = new T3.Object3D();
     stage.color = new T3.Color();
     stage.ok = true;
@@ -104,7 +100,8 @@ function initStage(canvas) {
 function sizeStage() {
   const w = innerWidth, h = innerHeight;
   stage.w = w; stage.h = h;
-  if (stage.ok) { stage.renderer.setPixelRatio(Math.min(stage.sharp || 2, devicePixelRatio || 1)); stage.renderer.setSize(w, h, false); }
+  // Sharp enough for a big screen without asking a laptop to draw every pixel of a 4K one.
+  if (stage.ok) { stage.renderer.setPixelRatio(Math.min(stage.sharp || 2, devicePixelRatio || 1, Math.max(1, Math.sqrt(4.4e6 / (w * h))))); stage.renderer.setSize(w, h, false); }
 }
 
 function noteCanvas(w, h, draw) {
@@ -114,14 +111,18 @@ function noteCanvas(w, h, draw) {
   return t;
 }
 const noteEdge = () => noteCanvas(256, 128, (g, w, h) => {
-  g.fillStyle = "#f3f5f9"; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 5) { g.fillStyle = `rgba(20,30,52,${.2 + (jitter(y) + .5) * .4})`; g.fillRect(0, y + jitter(y + 9) * 1.5, w, 1.7); }
+  // Many thin sheets, a touch darker where one bundle sits on the next.
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 4) { g.fillStyle = `rgba(38,54,92,${.08 + (jitter(y) + .5) * .26})`; g.fillRect(0, y + jitter(y + 9) * 1.5, w, 1.5); }
+  const fade = g.createLinearGradient(0, 0, 0, h);
+  fade.addColorStop(0, "rgba(38,54,92,.3)"); fade.addColorStop(.14, "rgba(38,54,92,0)"); fade.addColorStop(.72, "rgba(38,54,92,0)"); fade.addColorStop(1, "rgba(38,54,92,.5)");
+  g.fillStyle = fade; g.fillRect(0, 0, w, h);
 });
 const noteFace = () => noteCanvas(1024, 512, (g, w, h) => {
-  g.fillStyle = "#f6f8fc"; g.fillRect(0, 0, w, h);
-  g.strokeStyle = "rgba(20,30,52,.5)"; g.lineWidth = 5; g.strokeRect(34, 34, w - 68, h - 68);
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(46,72,128,.75)"; g.lineWidth = 5; g.strokeRect(34, 34, w - 68, h - 68);
   g.lineWidth = 2; g.strokeRect(50, 50, w - 100, h - 100);
-  g.strokeStyle = "rgba(20,30,52,.26)"; g.lineWidth = 1.6;
+  g.strokeStyle = "rgba(46,72,128,.5)"; g.lineWidth = 1.6;
   for (const x of [210, w - 210]) for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(x, h / 2, 104, 44, i * Math.PI / 26, 0, 7); g.stroke(); }
   for (let y = 78; y < h - 70; y += 11) { g.beginPath(); for (let x = 64; x < w - 64; x += 8) g.lineTo(x, y + Math.sin(x / 26 + y) * 2.4); g.globalAlpha = .45; g.stroke(); g.globalAlpha = 1; }
 });
@@ -129,10 +130,10 @@ const noteFace = () => noteCanvas(1024, 512, (g, w, h) => {
 const isTall = () => stage.w / stage.h < 1;
 
 function aim() {
-  const cam = stage.camera, aspect = stage.w / stage.h, half = Math.tan(cam.fov * Math.PI / 360);
+  const az = S.az + stage.sway, cam = stage.camera, aspect = stage.w / stage.h, half = Math.tan(cam.fov * Math.PI / 360);
   const dist = Math.max(S.h / 2 / half, S.w / 2 / (half * aspect));
   cam.aspect = aspect;
-  cam.position.set(S.tx + Math.sin(S.az) * Math.cos(S.el) * dist, S.ty + Math.sin(S.el) * dist, S.tz + Math.cos(S.az) * Math.cos(S.el) * dist);
+  cam.position.set(S.tx + Math.sin(az) * Math.cos(S.el) * dist, S.ty + Math.sin(S.el) * dist, S.tz + Math.cos(az) * Math.cos(S.el) * dist);
   cam.lookAt(S.tx, S.ty, S.tz);
   cam.setViewOffset(stage.w, stage.h, -S.ox * stage.w, -S.oy * stage.h, stage.w, stage.h);
   cam.updateMatrixWorld();
@@ -159,6 +160,22 @@ function render() {
 
   let n = 0;
   const unit = unit0 * Math.pow(2, Math.round(S.zoom)), full = heightOf(unit);
+  const strap = (i, hex) => { color.setHex(hex); stage.strapColor.setXYZ(i, color.r, color.g, color.b); };
+  // What the market took: the top of the stack turns red, then slides off the side and is gone.
+  const lose = (side, seed) => {
+    const lo = S[side + "GhostLo"], hi = S[side + "GhostHi"], left = S[side + "Ghost"];
+    if (left <= .01 || heightOf(hi - lo) < .01) return;
+    for (let i = Math.floor(lo / unit); i * unit < hi && n < 200; i++) {
+      const from = Math.max(lo, i * unit), to = Math.min(hi, (i + 1) * unit), h = heightOf(to - from);
+      if (h < .006) continue;
+      const gone = clamp01((1 - left) * 1.7 - (hi - to) / (hi - lo || 1) * .7), k = 1 - smooth(clamp01(gone * 1.8 - .8));
+      if (k <= .02) continue;
+      d.position.set(S[side + "X"] + jitter(seed + i) * .05 + smooth(gone) * 2.5, heightOf(from) + h / 2 + .03 - gone * gone * 2.1, jitter(seed + i + 50) * .05 - gone * .9);
+      d.rotation.set(gone * -.25, jitter(seed + i) * gone * 1.4, gone * -1.15);
+      d.scale.set(k, h / SLAB.h * k, k);
+      strap(n, COLORS.bandRed); put(slabs, n++, COLORS.red);
+    }
+  };
   const lay = (side, below, dollars, hex, seed) => {
     const count = Math.min(80, Math.ceil(dollars / unit - 1e-6));
     for (let i = 0; i < count && n < 200; i++) {
@@ -172,19 +189,17 @@ function render() {
       d.position.set(S[side + "X"] + jitter(seed + i) * .05, heightOf(below) + i * full + h / 2 + (1 - a) * 5, jitter(seed + i + 50) * .05);
       d.rotation.set(0, jitter(seed + i + 90) * .022, 0);
       d.scale.set(1, h / SLAB.h, 1);
-      put(slabs, n++, hex);
+      strap(n, hex === COLORS.blue ? COLORS.bandBlue : COLORS.bandPaper); put(slabs, n++, hex);
     }
   };
   ["a", "b"].forEach((side, k) => {
     const inv = S[side + "Inv"], cv = S[side + "Cv"];
     lay(side, 0, cv, COLORS.blue, k * 200 + 7);
-    lay(side, cv, inv, COLORS.slate, k * 200 + 31);
+    lay(side, cv, inv, COLORS.paper, k * 200 + 31);
+    lose(side, k * 200 + 71);
     const c = stage.contact[k];
     c.position.x = S[side + "X"];
     c.material.opacity = .5 * clamp01((inv + cv) / unit0) * clamp01(S.drop * 2);
-    const g = stage.ghost[k], lo = heightOf(S[side + "GhostLo"]), hi = heightOf(S[side + "GhostHi"]);
-    g.visible = S[side + "Ghost"] > .01 && hi - lo > .01;
-    if (g.visible) { g.scale.y = hi - lo; g.position.set(S[side + "X"], (hi + lo) / 2, 0); g.material.opacity = S[side + "Ghost"] * .3; }
   });
   slabs.count = slabs.userData.mirror.count = stage.bands[0].count = stage.bands[1].count = n;
 
@@ -215,6 +230,7 @@ function render() {
     put(tiles, t++, kind ? COLORS.tile : COLORS.blue);
   });
   tiles.count = tiles.userData.mirror.count = t;
+  stage.strapColor.needsUpdate = true;
   for (const m of [slabs, tiles]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   stage.renderer.render(stage.scene, stage.camera);
 }
