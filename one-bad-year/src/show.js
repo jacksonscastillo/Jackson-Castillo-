@@ -176,6 +176,8 @@ function view(name) {
     away:  { w: 11, h: 9.2, ty: 0, tx: GRID.x + 26, tz: GRID.z, az: 0, el: .6, ox: 0, oy: 0 }
   };
   const v = { ...V[name] };
+  // On a squarer screen, step back so the picture keeps its place beside the words.
+  if (!tall && name !== "run" && name !== "end") v.w = Math.max(v.w, v.h * 1.76);
   if (!tall && stage.h <= 480 && name === "end") v.oy = -.04;
   if (tall) {
     v.ox = 0; v.oy = { run: -.05, end: -.05, pair: .1 }[name] ?? .12;

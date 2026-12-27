@@ -76,6 +76,17 @@ await part("words", async () => {
     if (n === 3) assert.equal(await p.textContent("#fell"), "The market fell 22.1 percent.");
     await p.screenshot({ path: `${shots}/beat_${n}.png` });
   }
+  // On squarer screens the tiles stay on the page and off the words.
+  for (const [width, height] of [[1024, 768], [1000, 708]]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => window.__go(8));
+    const gap = await p.evaluate(() => {
+      const ends = ["title", "sub"].flatMap(id => { const r = document.createRange(), w = document.createTreeWalker(el(id), NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { r.selectNodeContents(w.currentNode); out.push(...[...r.getClientRects()].map(q => q.right)); } return out; });
+      const x = [...gridKinds.keys()].map(i => gridSlot(i)).flatMap(g => [toScreen(g.x - .27, .1, g.z + .45).x, toScreen(g.x + .27, .1, g.z + .45).x]);
+      return { left: Math.min(...x) - Math.max(...ends), right: innerWidth - Math.max(...x, el("last").firstElementChild.getBoundingClientRect().right) };
+    });
+    assert.ok(gap.left > 0 && gap.right > 0, `tiles crowd the slide at ${width} by ${height}: ${JSON.stringify(gap)}`);
+  }
   // The deck is presented in the room, so it never asks anyone to book or write.
   assert.equal(await p.locator('a[href^="mailto:"],a[href^="sms:"],a[href^="tel:"]').count(), 0);
   await p.evaluate(() => el("howLink").click());
