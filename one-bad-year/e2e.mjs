@@ -73,6 +73,10 @@ await part("words", async () => {
     await p.evaluate(n => window.__go(n), n);
     await p.waitForTimeout(400);
     await checkText(p, `beat ${n}`);
+    if (n === 8) {
+      const said = await p.evaluate(() => el("words").innerText);
+      for (const t of ["Most of the time, the seller ended with more.", "The seller won 61.", "The policy owner won 8, shown in blue.", "In 2, shown flat, both ended with nothing."]) assert.ok(said.includes(t), said);
+    }
     if (n === 3) assert.equal(await p.textContent("#fell"), "The market fell 22.1 percent.");
     await p.screenshot({ path: `${shots}/beat_${n}.png` });
   }

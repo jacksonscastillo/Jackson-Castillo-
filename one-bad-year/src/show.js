@@ -53,7 +53,11 @@ function words(title, sub = "", cls = "") {
       const m = t.match(/^\{(\w+)\|([^}]*)\}$/); if (!m) return t;
       const s = document.createElement("span"); s.className = m[1]; s.textContent = m[2]; return s;
     }));
-    el("sub").textContent = sub; box.className = cls;
+    // A second line in the sub text is set smaller.
+    const [lead, small] = sub.split("\n");
+    el("sub").textContent = small ? "" : lead;
+    if (small) el("sub").append(...[[lead, "lead"], [small, "small"]].map(([t, c]) => { const s = document.createElement("span"); s.className = c; s.textContent = t; return s; }));
+    box.className = cls;
   };
   const same = box.dataset.key === key;
   box.dataset.key = key;
@@ -252,9 +256,9 @@ const BEATS = [
   },
   async function honest() {
     const b = result.summary.balance;
-    gridKinds = b.sellerHigher;
-    words(`{big|${b.sellerEndedHigher} of ${b.windows}} times, the seller ended with more.`,
-      `Each tile is one 30 year retirement since 1926. Blue is where the policy owner ended with more. ${shortfall(b)}`, "long");
+    gridKinds = b.winners;
+    const w = honestWords(b);
+    words(w.title, `${w.text}\n${w.small}`, "long");
     S.grid = Math.min(S.grid, 0);
     await Promise.all([glide(1900, view("grid")), (async () => { await wait(700); await glide(1700, { grid: 1 }, p => p); })()]);
   },
@@ -279,11 +283,6 @@ const BEATS = [
 const RUN = 7, HONEST = 8, NUMBERS = 9, NEXT = 10;
 const cvLabelBeats = new Set([5, 6, 7]);
 
-function shortfall(b) {
-  const s = b.sellerRanOut ? `The seller ran out of money in ${b.sellerRanOut}.` : "The seller never ran out of money.";
-  const o = b.ownerMissed ? `The policy owner ran out of money for paychecks in ${b.ownerMissed}.` : "The policy owner never ran out.";
-  return `${s} ${o}`;
-}
 // Puts the stage at the end of year i without playing it.
 function toYear(i) {
   const y = result.years[i];

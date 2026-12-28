@@ -18,6 +18,7 @@ button{cursor:pointer}
 #words{position:fixed;left:var(--pad);top:50%;width:calc(43*var(--u));transform:translateY(-54%);transition:opacity .45s ease,filter .45s ease;pointer-events:none}
 #title{font:400 calc(4.5*var(--u))/1.08 var(--serif);letter-spacing:-.018em;text-wrap:balance}
 #sub{font-size:calc(1.85*var(--u));line-height:1.42;color:var(--gray);margin-top:calc(1.9*var(--u));max-width:calc(36*var(--u));text-wrap:pretty}
+#sub .lead,#sub .small{display:block}#sub .small{font-size:max(13px,.8em);margin-top:.9em;text-wrap:balance}
 #title .r,#title .b{white-space:nowrap}
 #title .r{color:var(--red)}#title .b{color:var(--blue)}
 #title .big{display:block;font-size:2.3em;line-height:.95;letter-spacing:-.03em;margin-bottom:.12em}

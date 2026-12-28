@@ -1,6 +1,6 @@
 // The picture. Draws whatever is in `S`; knows nothing about money rules.
 // Invested money is pale paper with a blue band. Policy money is blue paper with a pale band.
-const COLORS = { paper: 0xd2daea, blue: 0x3f68b3, red: 0xb23a2b, tile: 0x8b9ab8, empty: 0xc6cfe1, bandPaper: 0x5b78a8, bandBlue: 0xdbe4f6, bandRed: 0xf3d9d4 };
+const COLORS = { paper: 0xd2daea, blue: 0x3f68b3, red: 0xb23a2b, tile: 0x8b9ab8, empty: 0xc6cfe1, tie: 0x77849d, bandPaper: 0x5b78a8, bandBlue: 0xdbe4f6, bandRed: 0xf3d9d4 };
 const SLAB = { w: 2.7, h: .26, d: 1.4 }, ROOM = 32;
 const GRID = { x: 0, z: 46, cols: 12 };
 
@@ -226,8 +226,9 @@ function render() {
     const a = outCubic(clamp01(S.grid * 2.2 - i * .017));
     if (a <= 0) return;
     const s = gridSlot(i);
-    d.position.set(s.x, .09 + (1 - a) * 3, s.z); d.rotation.set(0, 0, 0); d.scale.set(2.2 * a, 2.4, 2 * a);
-    put(tiles, t++, kind ? COLORS.tile : COLORS.blue);
+    const flat = kind === "tie"; // both ended with nothing
+    d.position.set(s.x, (flat ? .014 : .09) + (1 - a) * 3, s.z); d.rotation.set(0, 0, 0); d.scale.set(2.2 * a, flat ? .3 : 2.4, 2 * a);
+    put(tiles, t++, flat ? COLORS.tie : kind === "owner" ? COLORS.blue : COLORS.tile);
   });
   tiles.count = tiles.userData.mirror.count = t;
   stage.strapColor.needsUpdate = true;

@@ -23,10 +23,13 @@ const HORIZON = 30;
 const BALANCE_LAST_START = MARKET_LAST_YEAR - HORIZON + 1; // 1996
 
 // The brief's rule text says the first December should look at the year before
-// retirement. Its acceptance values ($74,869 worst ending, 5.9 payments on
-// average) only come out when the first December is always paid by selling.
-// The acceptance values win. Set this to true to follow the rule text instead.
+// retirement, but its dollar figures only come out when the first December is
+// always paid by selling. Settled in favor of always selling, December 2026.
 const FIRST_DECEMBER_LOOKS_BACK = false;
+
+// When the owner's stocks cannot cover a paycheck, he spends the cash value that
+// is left. The brief's engine left that money unspent, which is where its $74,869
+// worst ending came from. Changed at the advisor's request, December 2026.
 
 function marketReturn(year) {
   const v = MARKET[year - MARKET_FIRST_YEAR];
@@ -58,11 +61,17 @@ function runOneBadYear({ savings, paycheckPct, startYear, policyShare = 0.20, cr
       const invStart = inv, cvStart = cv;
       const invAfter = invStart * (1 + r);
       const cvAfter = cvStart * credit;
-      const paidByPolicy = badDecember && cvAfter >= paycheck;
-      const dry = badDecember && !paidByPolicy;
-      const oMissed = !paidByPolicy && invAfter < paycheck;
-      inv = paidByPolicy ? invAfter : oMissed ? 0 : invAfter - paycheck;
-      cv = paidByPolicy ? cvAfter - paycheck : cvAfter;
+      const dry = badDecember && cvAfter < paycheck;
+      const oMissed = invAfter + cvAfter < paycheck;
+      // After a bad year the policy pays if it can cover it all. Otherwise he sells,
+      // and the policy makes up whatever his stocks cannot. Like the seller, in the
+      // year the money runs out he takes what is left and the paycheck counts as missed.
+      const fromPolicy = badDecember && !dry ? paycheck : Math.min(cvAfter, Math.max(0, paycheck - invAfter));
+      const paidByPolicy = !oMissed && fromPolicy >= paycheck; // the whole paycheck, not a part of it
+      // Exact zeros, so rounding can never leave him a stray cent or a debt.
+      const stocksGone = !oMissed && fromPolicy > 0 && invAfter + fromPolicy <= paycheck + 1e-6;
+      inv = oMissed || stocksGone ? 0 : invAfter - (paycheck - fromPolicy);
+      cv = oMissed ? 0 : cvAfter - fromPolicy;
 
       years.push({
         year, marketReturn: r, priorYearDown, paycheck,
@@ -75,7 +84,7 @@ function runOneBadYear({ savings, paycheckPct, startYear, policyShare = 0.20, cr
           start: invStart + cvStart, afterMarket: invAfter + cvAfter, end: inv + cv,
           invStart, invAfterMarket: invAfter, invEnd: inv,
           cvStart, cvAfterCredit: cvAfter, cvEnd: cv,
-          paidByPolicy, dry, missed: oMissed
+          paidByPolicy, fromPolicy, stocksGone, dry, missed: oMissed
         }
       });
     }
@@ -103,8 +112,6 @@ function runOneBadYear({ savings, paycheckPct, startYear, policyShare = 0.20, cr
           policyPayments: count_(y => y.owner.paidByPolicy),
           dryYears: count_(y => y.owner.dry),
           soldAfterDownYear: count_(y => y.priorYearDown && !y.owner.paidByPolicy),
-          // Strict meaning: no money of any kind. Cash value too small to cover a
-          // paycheck still counts as money here, so read missedPaychecks as well.
           ranOutYear: firstYear(y => y.owner.end <= 0),
           firstMissedYear: ownerMiss,
           missedPaychecks: count_(y => y.owner.missed),
@@ -115,13 +122,13 @@ function runOneBadYear({ savings, paycheckPct, startYear, policyShare = 0.20, cr
   }
 
   const result = simulate(startYear);
-  const balance = { windows: 0, sellerEndedHigher: 0, sellerRanOut: 0, ownerRanOut: 0, sellerMissed: 0, ownerMissed: 0, sellerHigher: [] };
+  const balance = { windows: 0, sellerEndedHigher: 0, sellerRanOut: 0, ownerRanOut: 0, sellerMissed: 0, ownerMissed: 0, ownerEndedHigher: 0, tied: 0, winners: [] };
   for (let y = MARKET_FIRST_YEAR; y <= BALANCE_LAST_START; y++) {
     const s = simulate(y).summary;
     balance.windows++;
-    const higher = s.seller.end > s.owner.end;
-    balance.sellerHigher.push(higher); // one per start year, 1926 first
-    if (higher) balance.sellerEndedHigher++;
+    const winner = s.seller.end > s.owner.end ? "seller" : s.owner.end > s.seller.end ? "owner" : "tie";
+    balance.winners.push(winner); // one per start year, 1926 first. A tie means both ended with nothing.
+    if (winner === "seller") balance.sellerEndedHigher++; else if (winner === "owner") balance.ownerEndedHigher++; else balance.tied++;
     if (s.seller.ranOutYear !== null) balance.sellerRanOut++;
     if (s.owner.ranOutYear !== null) balance.ownerRanOut++;
     if (s.seller.missedPaychecks > 0) balance.sellerMissed++;

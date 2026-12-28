@@ -1,5 +1,6 @@
 // Acceptance tests for One Bad Year. The engine is read out of the shipped HTML,
-// so these check the exact code a client runs. Dollar values come from the brief.
+// so these check the exact code a client runs. Dollar values come from the brief,
+// except where the owner now spends his last cash value (see the engine comment).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,7 @@ const { run, MARKET } = vm.runInNewContext(`${block(read(FILES[0]), "ENGINE")}
 ;({run:runOneBadYear,MARKET})`);
 const copy = vm.runInNewContext(`${block(read(FILES[0]), "ENGINE")}
 ${block(read(FILES[0]), "COPY")}
-;({balanceLine})`);
+;({balanceLine,honestWords,captionsFor})`);
 const $ = Math.round;
 const base = { savings: 1_000_000, paycheckPct: 4 };
 const windows = o => Array.from({ length: 71 }, (_, i) => run({ ...base, ...o, startYear: 1926 + i }).summary);
@@ -50,12 +51,12 @@ test("acceptance: all 71 windows", () => {
   assert.equal(b.windows, 71);
   assert.equal(b.sellerEndedHigher, 61);
   assert.equal(b.sellerRanOut, 2);
-  assert.equal(b.ownerRanOut, 0);
-  assert.equal(b.sellerHigher.length, 71);
-  assert.equal(b.sellerHigher.filter(Boolean).length, 61);
+  assert.equal(b.ownerRanOut, 2);
+  assert.deepEqual([b.ownerEndedHigher, b.tied, b.winners.length], [8, 2, 71]);
+  assert.deepEqual([...b.winners].flatMap((w, i) => w === "tie" ? [1926 + i] : []), [1929, 1930]);
   const w = windows();
   assert.equal(Math.min(...w.filter(s => s.seller.ranOutYear).map(s => s.seller.ranOutYear - s.firstYear + 1)), 15);
-  assert.equal($(Math.min(...w.map(s => s.owner.end))), 74869);
+  assert.deepEqual(w.map(s => $(s.owner.end)).sort((x, y) => x - y).slice(0, 3), [0, 0, 1319425]);
   assert.equal($(median(w.map(s => s.owner.end))), 11088940);
   assert.equal($(median(w.map(s => s.seller.end))), 12853444);
   assert.equal((w.reduce((n, s) => n + s.owner.policyPayments, 0) / 71).toFixed(1), "5.9");
@@ -82,8 +83,12 @@ test("money is conserved every year, for both people", () => {
     for (const y of run({ savings: 750_000, paycheckPct, startYear }).years) {
       if (!y.seller.missed) assert.ok(Math.abs(y.seller.afterMarket - y.paycheck - y.seller.end) < 0.01);
       if (!y.owner.missed) assert.ok(Math.abs(y.owner.afterMarket - y.paycheck - y.owner.end) < 0.01);
-      assert.ok(y.owner.cvAfterCredit >= y.owner.cvStart && y.owner.cvEnd >= 0);
-      if (y.owner.paidByPolicy) assert.ok(y.priorYearDown);
+      assert.ok(y.owner.cvAfterCredit >= y.owner.cvStart && y.owner.cvEnd >= 0 && y.owner.invEnd >= 0);
+      // The policy pays after a bad year, or when the stocks cannot.
+      if (y.owner.fromPolicy && !y.owner.missed) assert.ok((y.priorYearDown && y.owner.paidByPolicy) || y.owner.invAfterMarket < y.paycheck);
+      // He never misses a paycheck while he still has the money for it.
+      assert.equal(y.owner.missed, y.owner.afterMarket < y.paycheck);
+      if (y.owner.missed) assert.equal(y.owner.end, 0);
     }
   }
 });
@@ -99,4 +104,29 @@ test("the balance line never says the owner was fine when he missed paychecks", 
     if (b.ownerMissed) { sawShort = true; assert.ok(line.includes(`in ${b.ownerMissed}.`)); } else sawClean = true;
   }
   assert.ok(sawClean && sawShort);
+});
+
+test("1929: the owner spends his last cash value before he misses a paycheck", () => {
+  const { years, summary: s } = run({ ...base, startYear: 1929 });
+  assert.deepEqual([s.owner.firstMissedYear, s.owner.missedPaychecks, s.seller.firstMissedYear, s.seller.missedPaychecks], [1950, 9, 1943, 16]);
+  const y = years.find(q => q.year === 1949).owner;
+  assert.ok(y.stocksGone && !y.missed && y.invEnd === 0 && y.cvEnd > 0);
+});
+
+test("the honest screen is true at every paycheck the slider allows", () => {
+  for (let p = 30; p <= 70; p++) {
+    const b = run({ ...base, paycheckPct: p / 10, startYear: 1996 }).summary.balance, w = copy.honestWords(b);
+    assert.ok(b.sellerEndedHigher > b.windows / 2, `not most of the time at ${p / 10}`);
+    assert.equal(b.sellerEndedHigher + b.ownerEndedHigher + b.tied, b.windows);
+    assert.equal(b.sellerRanOut, b.sellerMissed);
+    assert.equal(w.text.includes("ended with nothing"), b.tied > 0);
+    assert.ok(w.small.includes(b.ownerMissed ? `owner ran out of money in ${b.ownerMissed}.` : "owner never ran out"));
+  }
+});
+
+test("captions never say he leaves stocks alone once they are gone", () => {
+  for (const paycheckPct of [4, 5.5, 7]) for (let startYear = 1926; startYear <= 2000; startYear++) {
+    const r = run({ ...base, paycheckPct, startYear }), c = copy.captionsFor(r);
+    r.years.forEach((y, i) => { if (y.owner.stocksGone && c[i]) assert.ok(!/alone|sells nothing|sells too/.test(c[i].text), c[i].text); });
+  }
 });
